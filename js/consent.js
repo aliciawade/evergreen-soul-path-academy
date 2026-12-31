@@ -69,8 +69,8 @@
     if (status) {
       status.textContent =
         choice === "accepted"
-          ? "You accepted optional cookies and embeds. The SimplyBook calendar can load on the Booking page."
-          : "You declined optional cookies and embeds. Booking stays available as a link to SimplyBook.";
+          ? "You accepted optional cookies and embeds. This site still loads no third-party booking calendar."
+          : "You declined optional cookies and embeds. You can still request a session from the Booking page.";
     }
     document.dispatchEvent(new CustomEvent("soulpath:consent", { detail: { choice: choice } }));
   }

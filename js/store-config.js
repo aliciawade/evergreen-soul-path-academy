@@ -1,21 +1,24 @@
 /**
  * Evergreen Spiritual Soul-Path Coaching Academy — single site config.
  *
- * Change outbound links, payment links, and form endpoints only in this file.
+ * Change outbound links, payment links, booking, and form endpoints only here.
  *
- * Stripe Payment Links are unset. A buy button appears only when
- * stripePaymentLink is a non-empty URL AND status is "available".
+ * Membership checkout:
+ * A Stripe button appears only when stripePaymentLink is a non-empty URL
+ * AND status is "available". Leave stripePaymentLink null until a real
+ * Payment Link exists. Do not put Stripe secret keys in this repository.
  *
- * How to go live for a membership:
- * 1. Create a Stripe Payment Link for that offer in the Stripe Dashboard.
- * 2. Paste the full https://buy.stripe.com/... URL into stripePaymentLink.
- * 3. Change status from "coming-soon" to "available".
- * 4. Commit and push. Do not put Stripe secret keys in this repository.
+ * Booking:
+ * Set bookingUrl to a live scheduling link when one exists.
+ * Leave it null to show the "Request a session" fallback.
+ * The old SimplyBook page is not used.
  *
+ * Forms:
  * Contact and signup forms stay hidden until the matching endpoint is a
- * non-empty URL. Until then the site shows a contact placeholder, not a
- * form that would silently fail.
+ * non-empty URL. Until then the site shows a placeholder, not a form that
+ * would silently fail.
  *
+ * Contact details:
  * Replace contactEmail and mailingAddress when the real details are known.
  * Leave them null to keep the marked placeholders visible.
  */
@@ -27,25 +30,42 @@ window.SOUL_PATH_CONFIG = {
   mailingAddressPlaceholder: "[BUSINESS MAILING ADDRESS]",
   contactFormEndpoint: null,
   signupFormEndpoint: null,
-  simplyBookUrl: "https://rsp3642895250.simplybook.it/v2/",
+  bookingUrl: null,
   offers: {
     seeker: {
-      name: "Seeker Tier",
+      name: "Seeker",
       price: "$29/month",
       status: "coming-soon",
       stripePaymentLink: null
     },
     pathfinder: {
-      name: "Pathfinder Tier",
+      name: "Pathfinder",
       price: "$59/month",
       status: "coming-soon",
       stripePaymentLink: null
     },
     "soul-mastery": {
-      name: "Soul Mastery Tier",
+      name: "Soul Mastery",
       price: "$99/month",
       status: "coming-soon",
       stripePaymentLink: null
+    }
+  },
+  workbooks: {
+    "repair-ritual": {
+      name: "The Repair Ritual: Self-Guided Couples Workbook",
+      price: "$37",
+      url: "https://whop.com/the-witch-ology-and-alchemy-institution/the-repair-ritual-workbook/"
+    },
+    "rewire-gently": {
+      name: "Rewire Gently: Self-Guided Workbook for Habits, Attention & Kind Restarts",
+      price: "$24",
+      url: "https://whop.com/the-witch-ology-and-alchemy-institution/rewire-gently-workbook/"
+    },
+    "casting-the-circle": {
+      name: "Casting the Circle: Ritual Grammar I Starter Workbook",
+      price: "$29",
+      url: "https://whop.com/the-witch-ology-and-alchemy-institution/casting-the-circle-starter-workbook/"
     }
   }
 };

@@ -3,6 +3,18 @@
     return window.SOUL_PATH_CONFIG || null;
   }
 
+  function rootPath() {
+    return document.body.getAttribute("data-root") || "";
+  }
+
+  function contactPath() {
+    return rootPath() + "contact/";
+  }
+
+  function bookingPath() {
+    return rootPath() + "booking/";
+  }
+
   function offerRecord(slug) {
     var site = config();
     return site && site.offers ? site.offers[slug] : null;
@@ -17,15 +29,17 @@
     );
   }
 
-  function contactPath() {
-    var root = document.body.getAttribute("data-root") || "";
-    return root + "contact/";
+  function bookingUrl() {
+    var site = config();
+    if (!site || typeof site.bookingUrl !== "string") {
+      return "";
+    }
+    return site.bookingUrl.trim();
   }
 
   function applyBuyButtons() {
     document.querySelectorAll("[data-buy-offer]").forEach(function (slot) {
-      var slug = slot.getAttribute("data-buy-offer");
-      var offer = offerRecord(slug);
+      var offer = offerRecord(slot.getAttribute("data-buy-offer"));
       slot.innerHTML = "";
       if (isBuyable(offer)) {
         var link = document.createElement("a");
@@ -38,20 +52,76 @@
       }
       var box = document.createElement("div");
       box.className = "coming-soon";
-      var title = document.createElement("p");
-      title.innerHTML = "<strong>Checkout coming soon.</strong>";
-      var detail = document.createElement("p");
-      detail.className = "meta";
-      detail.textContent =
-        "Stripe Payment Links are not set yet. Use the contact page to ask about this membership. No payment is taken on this site today.";
+      box.innerHTML =
+        "<p><strong>Checkout coming soon.</strong></p>" +
+        "<p class=\"meta\">A Stripe Payment Link is not set yet. No payment is taken on this site today.</p>";
       var contact = document.createElement("a");
       contact.className = "button button-secondary";
       contact.href = contactPath();
-      contact.textContent = "Contact about membership";
-      box.appendChild(title);
-      box.appendChild(detail);
+      contact.textContent = "Ask about this membership";
       box.appendChild(contact);
       slot.appendChild(box);
+    });
+  }
+
+  function applyWorkbookLinks() {
+    var site = config();
+    if (!site || !site.workbooks) {
+      return;
+    }
+    document.querySelectorAll("[data-workbook]").forEach(function (link) {
+      var item = site.workbooks[link.getAttribute("data-workbook")];
+      if (item && item.url) {
+        link.href = item.url;
+        link.rel = "noopener noreferrer";
+      }
+    });
+  }
+
+  function applyBookingActions() {
+    var url = bookingUrl();
+    document.querySelectorAll("[data-booking-action]").forEach(function (slot) {
+      var link = slot;
+      if (slot.tagName !== "A") {
+        slot.innerHTML = "";
+        link = document.createElement("a");
+        link.className = "button";
+        slot.appendChild(link);
+      }
+      if (url) {
+        link.href = url;
+        link.rel = "noopener noreferrer";
+        link.target = "_blank";
+        link.textContent = "Book a session";
+      } else {
+        link.removeAttribute("target");
+        link.removeAttribute("rel");
+        link.href = slot.getAttribute("data-fallback") === "booking" ? bookingPath() : contactPath();
+        link.textContent = "Request a session";
+      }
+    });
+
+    document.querySelectorAll("[data-booking-nav]").forEach(function (link) {
+      if (url) {
+        link.href = url;
+        link.rel = "noopener noreferrer";
+        link.target = "_blank";
+        link.textContent = "Book a session";
+      } else {
+        link.removeAttribute("target");
+        link.removeAttribute("rel");
+        link.href = bookingPath();
+        link.textContent = "Request a session";
+      }
+    });
+
+    document.querySelectorAll("[data-booking-status]").forEach(function (node) {
+      if (url) {
+        node.textContent = "Use the booking link to choose a time.";
+      } else {
+        node.textContent =
+          "Online scheduling is not connected yet. Request a session and the academy can reply once a contact method is published.";
+      }
     });
   }
 
@@ -61,14 +131,13 @@
       return;
     }
     document.querySelectorAll("[data-contact-email]").forEach(function (node) {
+      node.innerHTML = "";
       if (site.contactEmail) {
-        node.innerHTML = "";
         var link = document.createElement("a");
         link.href = "mailto:" + site.contactEmail;
         link.textContent = site.contactEmail;
         node.appendChild(link);
       } else {
-        node.innerHTML = "";
         var mark = document.createElement("span");
         mark.className = "placeholder";
         mark.textContent = site.contactEmailPlaceholder || "[BUSINESS CONTACT EMAIL]";
@@ -76,10 +145,10 @@
       }
     });
     document.querySelectorAll("[data-mailing-address]").forEach(function (node) {
+      node.innerHTML = "";
       if (site.mailingAddress) {
         node.textContent = site.mailingAddress;
       } else {
-        node.innerHTML = "";
         var mark = document.createElement("span");
         mark.className = "placeholder";
         mark.textContent = site.mailingAddressPlaceholder || "[BUSINESS MAILING ADDRESS]";
@@ -97,16 +166,15 @@
     form.className = "site-form";
     form.method = "post";
     form.action = endpoint;
-    form.setAttribute("accept-charset", "utf-8");
 
     function addField(labelText, name, type, required) {
       var label = document.createElement("label");
       label.textContent = labelText;
       var input = type === "textarea" ? document.createElement("textarea") : document.createElement("input");
-      if (type !== "textarea") {
-        input.type = type;
-      } else {
+      if (type === "textarea") {
         input.rows = 5;
+      } else {
+        input.type = type;
       }
       input.name = name;
       if (required) {
@@ -119,7 +187,6 @@
     if (kind === "contact") {
       addField("Name", "name", "text", true);
       addField("Email", "email", "email", true);
-      addField("Subject", "subject", "text", false);
       addField("Message", "message", "textarea", true);
     } else {
       addField("Email", "email", "email", true);
@@ -128,7 +195,7 @@
     var submit = document.createElement("button");
     submit.className = "button";
     submit.type = "submit";
-    submit.textContent = kind === "contact" ? "Send message" : "Sign up";
+    submit.textContent = kind === "contact" ? "Send message" : "Send me the free guide";
     form.appendChild(submit);
     return form;
   }
@@ -148,11 +215,8 @@
       box.className = "signup-placeholder";
       box.innerHTML =
         "<p><strong>The contact form is not connected yet.</strong></p>" +
-        "<p>A form endpoint has not been set in <code>js/store-config.js</code>, so this page does not show a form that would fail silently.</p>" +
-        "<p>Email: <span data-contact-email></span><br>Mail: <span data-mailing-address></span></p>" +
-        "<p>You can also book a session from the <a href=\"" +
-        (document.body.getAttribute("data-root") || "") +
-        "booking/\">Booking</a> page.</p>";
+        "<p>No form endpoint is set, so this page does not show a form that would fail silently.</p>" +
+        "<p>Email: <span data-contact-email></span><br>Mail: <span data-mailing-address></span></p>";
       slot.appendChild(box);
     });
     document.querySelectorAll("[data-signup-form]").forEach(function (slot) {
@@ -165,44 +229,10 @@
       box.className = "signup-placeholder";
       box.innerHTML =
         "<p><strong>Email signup is not connected yet.</strong></p>" +
-        "<p>A signup endpoint has not been chosen. This slot stays empty of a live form until <code>signupFormEndpoint</code> is set in <code>js/store-config.js</code>.</p>";
+        "<p>The free practice guide is already on the site. A signup form will appear here after an endpoint is added to the config file.</p>" +
+        "<p><a href=\"" + rootPath() + "daily-spiritual-practice-for-beginners/\">Read the free guide</a></p>";
       slot.appendChild(box);
     });
-  }
-
-  function simplyBookUrl() {
-    var site = config();
-    return site && site.simplyBookUrl ? site.simplyBookUrl : "https://rsp3642895250.simplybook.it/v2/";
-  }
-
-  function applyBookingLinks() {
-    document.querySelectorAll("[data-simplybook-link]").forEach(function (link) {
-      link.href = simplyBookUrl();
-      link.rel = "noopener noreferrer";
-    });
-  }
-
-  function renderBookingEmbed() {
-    var host = document.getElementById("booking-embed");
-    if (!host) {
-      return;
-    }
-    host.innerHTML = "";
-    var accepted = window.SoulPathConsent && window.SoulPathConsent.hasAccepted();
-    if (!accepted) {
-      var note = document.createElement("div");
-      note.className = "note";
-      note.innerHTML =
-        "<p>The SimplyBook calendar is a third-party embed. It loads only after you choose Accept on the cookie banner. Use the booking link above if you prefer not to load the embed.</p>";
-      host.appendChild(note);
-      return;
-    }
-    var iframe = document.createElement("iframe");
-    iframe.className = "booking-frame";
-    iframe.title = "SimplyBook coaching calendar";
-    iframe.src = simplyBookUrl();
-    iframe.loading = "lazy";
-    host.appendChild(iframe);
   }
 
   function bindNav() {
@@ -219,17 +249,11 @@
 
   function ready() {
     applyBuyButtons();
+    applyWorkbookLinks();
+    applyBookingActions();
     applyForms();
     fillContactDetails();
-    applyBookingLinks();
     bindNav();
-    if (window.SoulPathConsent) {
-      window.SoulPathConsent.loadIfAccepted(renderBookingEmbed);
-    }
-    renderBookingEmbed();
-    document.addEventListener("soulpath:consent", function () {
-      renderBookingEmbed();
-    });
   }
 
   if (document.readyState === "loading") {
